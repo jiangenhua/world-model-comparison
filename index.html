@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071524">
+  <meta name="description" content="逐项对比 Hy-Nomas、Genie 3 与 LingBot-World v2 的控制输入、生成架构、历史记忆、训练加速与系统部署。提供 Hy-Nomas-Bench、WBench 和 LongWM-Bench 交互图表及数据下载。">
+  <meta property="og:title" content="交互式世界模型对比 · Hy-Nomas × Genie 3 × LingBot-World v2">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <title>Hy-Nomas、Genie 3 与 LingBot-World v2 · 技术与评测对比</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="main.js" defer></script>
+  <script src="coast.js" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="bend" viewBox="0 0 24 24"><path d="M6 20v-7q0-6 6-6h8m-5-5 5 5-5 5"/></symbol>
+  <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.49.06-.48.06-.48.8.05 1.22.82 1.22.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.68 7.68 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.88 3.74-3.66 3.94.29.25.54.74.54 1.49v2.31c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
+</svg>
+<a href="#approach" class="skip">跳到技术路线</a>
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="#home"><img src="mark.svg" alt="" width="34" height="31">World Atlas</a>
+    <nav aria-label="章节导航" id="sections">
+      <a href="#approach">技术路线</a><a href="#duel">人工评测</a><a href="#external">第三方评测</a><a href="#runtime">推理与部署</a><a href="#sources">资料索引</a>
+    </nav>
+    <a class="repo" href="https://github.com/jiangenhua/world-model-comparison" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目仓库"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#ext"/></svg></a>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="sections" aria-label="打开导航"><i></i><i></i></button>
+  </div>
+</header>
+<main id="home">
+  <section class="cover" aria-labelledby="title">
+    <div class="wrap cover-layout">
+      <div class="cover-text">
+        <div class="cover-meta mono"><i></i> WORLD MODELS <b>/</b> 2026.12</div>
+        <h1 id="title">交互式世界模型<span>技术与评测对比</span></h1>
+        <div class="model-key"><b>Hy-Nomas</b><b>Genie 3</b><b>LingBot-World v2</b></div>
+        <p>点亮灯塔，转向海面，再回到原位。<br>灯还亮着吗？从这一段操作出发，看看三个模型如何响应指令、控制镜头和记住场景。</p>
+        <div class="links"><a class="primary" href="#duel">查看评测结果<svg class="down"><use href="#arrow"/></svg></a>
+          <a href="#approach">比较技术路线<svg><use href="#arrow"/></svg></a></div>
+      </div>
+      <figure class="sim">
+        <div class="scene"><canvas id="coast" width="1600" height="1000" role="img" aria-label="傍晚的海岛上，一座亮着灯的灯塔矗立在礁石上。"></canvas></div>
+        <div class="sim-ui">
+          <div class="actions" role="group" aria-label="用预设场景理解三种交互">
+            <button type="button" aria-pressed="false">初始</button><button type="button" aria-pressed="true">点亮灯塔</button><button type="button" aria-pressed="false">转向海面</button><button type="button" aria-pressed="false">回到原位</button>
+          </div>
+          <figcaption>原理示意 · <span role="status" id="scene-state">用文字改变灯塔的状态</span></figcaption>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap block" id="approach">
+    <div class="head"><div><div class="section-tag">01<span></span> ARCHITECTURE</div><h2>三种技术路线</h2></div>
+      <p>Hy-Nomas 把指令约束到具体时间窗，Genie 3 强调逐帧导航和视角重访，LingBot-World v2 用分块生成和事件编排支持长时间探索。</p>
+    </div>
+    <div class="roster">
+      <article class="hy">
+        <div class="name"><i></i><h3>Hy-Nomas</h3></div>
+        <div class="byline">腾讯混元 <span>2026.10</span></div>
+        <div class="diagram" aria-hidden="true"></div>
+        <p>结构化指令 → 动作时间窗 → 分段生成</p>
+      </article>
+      <article class="ge">
+        <div class="name"><i></i><h3>Genie 3</h3></div>
+        <div class="byline">Google DeepMind <span>2025.08</span></div>
+        <div class="diagram" aria-hidden="true"></div>
+        <p>世界描述和动作 → 历史轨迹 → 下一帧</p>
+      </article>
+      <article class="li">
+        <div class="name"><i></i><h3>LingBot-World v2</h3></div>
+        <div class="byline">Robbyant <span>2026.07</span></div>
+        <div class="diagram" aria-hidden="true"></div>
+        <p>相机和事件 → 因果视频块 → 实时画面</p>
+      </article>
+    </div>
+    <div class="switches" id="lens-tabs" role="tablist" aria-label="切换技术对比维度"></div>
+    <div id="lens-panel" role="tabpanel" tabindex="0"></div>
+    <p class="footnote">日期取自技术报告首次提交或官方发布日。LingBot-World v2 也称 LingBot-World-Infinity。Genie 3 只按 DeepMind 已公开的内容描述，图中流程用于解释机制。</p>
+  </section>
+  <section id="duel" class="tint">
+    <div class="wrap block">
+      <div class="head"><div><div class="section-tag">02<span></span> HY-NOMAS-BENCH</div><h2>同一任务下，哪边表现更好？</h2></div>
+        <p>腾讯团队设计了 280 个案例，受训评审每三人一组，成对比较生成结果。三者共同参与相机导航与空间记忆。每一行只比较两个模型。 <a class="cite" href="https://arxiv.org/html/2610.36729v1#S7.SS2" target="_blank" rel="noopener noreferrer">评测协议 ↗</a></p>
+      </div>
+      <div class="summary">
+        <div class="hy"><b>75<span>%</span></b><h3>多轮文本 · 指令遵循</h3><p>Hy-Nomas 对适配版 LingBot-World v2 的胜率。平局 16.7%，负率 8.3%。</p></div>
+        <div class="ge"><b>16.7<span> 个百分点</span></b><h3>空间记忆 · 净胜差</h3><p>Genie 3 对 Hy-Nomas 的胜率为 30%，负率为 13.3%。其余 56.7% 为平局。</p></div>
+        <div class="li"><b>61<span>%</span></b><h3>相机导航 · 平局占比</h3><p>Hy-Nomas 与 LingBot-World v2 有 61 次打平。Hy-Nomas 与 Genie 3 有 54 次打平。</p></div>
+      </div>
+      <div class="chart panel">
+        <div class="filters">
+          <div class="pills" id="pair" role="group" aria-label="筛选 Hy-Nomas 的对手">
+            <button type="button" aria-pressed="true">全部对手</button><button type="button" aria-pressed="false">Genie 3</button><button type="button" aria-pressed="false">LingBot-World v2</button>
+          </div>
+          <div class="pills" id="format" role="group" aria-label="切换图表指标">
+            <button type="button" aria-pressed="true">胜平负</button><button type="button" aria-pressed="false">净胜差</button>
+          </div>
+        </div>
+        <div id="pair-note" class="legend" aria-live="polite"></div>
+        <div id="matchups"></div>
+      </div>
+      <div class="notes">
+        <div><h3>为什么有的对手没出现？</h3><p>这次测试使用的 Genie 3 接口不支持自由文本交互，所以文本和交替控制两项未参评。测试团队适配了 LingBot-World v2 开源版用于这两项。需要起始图的模型使用 Hy-Nomas 生成的首帧。</p></div>
+        <div><h3>如何理解这些胜率？</h3><p>胜率表示评审在两段结果中更认可哪一边。原文没有给出 Genie 3 与 LingBot-World v2 互相比拼的胜率。下面两套独立评测提供了这两个模型在相同指标上的分数。</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap block" id="external">
+    <div class="head"><div><div class="section-tag">03<span></span> INDEPENDENT BENCHMARKS</div><h2>更换测试，结论也会变</h2></div>
+      <p>WBench 关注导航中的交互质量，LongWM-Bench 用更长的任务分别检验连续性、物理因果与动作响应。两份公开结果都没有收录 Hy-Nomas。</p></div>
+    <div class="switches" role="tablist" aria-label="选择第三方评测" id="score-tabs"></div>
+    <div id="score-panel" tabindex="0" role="tabpanel"></div>
+    <div class="export"><p>数据按来源保留原始精度。缺测值标为“未报告”，导出的 CSV 中相应单元格留空。</p>
+      <button type="button" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>下载全部数据 CSV</button>
+    </div>
+  </section>
+  <section id="runtime" class="night">
+    <div class="wrap block">
+      <div class="head"><div><div class="section-tag">04<span></span> SYSTEMS</div><h2>帧率、时长和显存怎么比？</h2></div>
+        <p>三个团队披露的数字回答了不同的问题。成片每秒播放多少帧、输入多久得到响应、世界能连续生成多久，需要分别记录。</p></div>
+      <div class="systems">
+        <article class="hy"><div class="name"><i></i><h3>Hy-Nomas</h3></div>
+          <div class="stat"><b>20.53</b> GiB</div><strong>单卡案例的峰值显存</strong>
+          <p>低显存模式在一张 RTX 4090 上分 7 段生成 100 秒视频，分辨率为 1280 × 704。24 fps 是成片的播放规格，无法由此得出单卡生成速度。</p>
+          <p>INT8 权重与历史缓存、滑动窗口和 CPU 卸载共同降低显存需求。官方提供模型权重、推理和 LoRA 适配代码。</p>
+          <a href="https://arxiv.org/html/2610.36729v1#S6.SS2" target="_blank" rel="noopener noreferrer">推理配置 · §6.2 ↗</a></article>
+        <article class="ge"><div class="name"><i></i><h3>Genie 3</h3></div>
+          <div class="stat"><b>24</b> fps</div><strong>研究演示的实时交互帧率</strong>
+          <p>DeepMind 披露了 720p 下每秒 24 帧的实时导航和数分钟连续交互。2026 年 1 月发布的 Project Genie 原型把单次生成限制在 60 秒。</p>
+          <p>研究能力和产品限制有区别。官方以托管交互形式提供体验，公开资料没有给出与另外两款模型同硬件的推理数据。</p>
+          <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/project-genie/" target="_blank" rel="noopener noreferrer">Project Genie 原型说明 ↗</a></article>
+        <article class="li"><div class="name"><i></i><h3>LingBot-World v2</h3></div>
+          <div class="stat"><b>60</b> fps</div><strong>实时系统的视频流帧率</strong>
+          <p>报告描述了 720p、每秒 60 帧的输出流，系统包含多卡并行、超分和插帧。这个数字包括后处理产生的中间帧。</p>
+          <p>作者展示了一次约一小时的连续生成，检验画面会不会随时间退化。回到旧地点能否还原物体和布局，需要单独测试。</p>
+          <a href="https://arxiv.org/html/2607.07534v1#S4.SS3" target="_blank" rel="noopener noreferrer">输出与缓存 · §4.3 ↗</a></article>
+      </div>
+    </div>
+  </section>
+  <section class="wrap block" id="sources">
+    <div class="head"><div><div class="section-tag">05<span></span> REFERENCES</div><h2>资料索引</h2></div>
+      <p>独立中文整理，资料截至 2026 年 12 月 16 日。数值来自各报告和榜单，本站未重新运行模型。灯塔是预设的原理示意，未使用模型生成的样本。</p></div>
+    <div class="source-list">
+        <article><div><h3>Hy-Nomas</h3><small>腾讯混元 · 2026.10</small></div><div class="src"><a href="https://arxiv.org/html/2610.36729v1" target="_blank" rel="noopener noreferrer">技术报告 ↗</a><a href="https://github.com/Tencent-Hunyuan/Hy-Nomas" target="_blank" rel="noopener noreferrer">官方代码 ↗</a></div></article>
+        <article><div><h3>Hy-Nomas-Bench</h3><small>腾讯混元 · 评测协议与案例</small></div><div class="src"><a href="https://huggingface.co/datasets/tencent/Hy-Nomas-Bench" target="_blank" rel="noopener noreferrer">案例数据 ↗</a><a href="https://arxiv.org/html/2610.36729v1#S7.SS3" target="_blank" rel="noopener noreferrer">结果分析 ↗</a></div></article>
+        <article><div><h3>Genie 3</h3><small>Google DeepMind · 2025.08</small></div><div class="src"><a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/" target="_blank" rel="noopener noreferrer">研究发布 ↗</a><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/project-genie/" target="_blank" rel="noopener noreferrer">原型说明 ↗</a></div></article>
+        <article><div><h3>LingBot-World v2</h3><small>Robbyant · 2026.07</small></div><div class="src"><a href="https://arxiv.org/html/2607.07534v1" target="_blank" rel="noopener noreferrer">技术报告 ↗</a><a href="https://github.com/Robbyant/lingbot-world-v2" target="_blank" rel="noopener noreferrer">官方代码 ↗</a></div></article>
+        <article><div><h3>WBench</h3><small>导航榜单 · 2026.12.14 快照</small></div><div class="src"><a href="https://meituan-longcat.github.io/WBench/#leaderboard" target="_blank" rel="noopener noreferrer">官方榜单 ↗</a><a href="https://arxiv.org/abs/2605.25874" target="_blank" rel="noopener noreferrer">评测论文 ↗</a></div></article>
+        <article><div><h3>LongWM-Bench</h3><small>论文 v1 · 2026.11</small></div><div class="src"><a href="https://arxiv.org/html/2611.36088v1#S4.T2" target="_blank" rel="noopener noreferrer">论文表 2 ↗</a><a href="https://arxiv.org/html/2611.36088v1#A4.T9" target="_blank" rel="noopener noreferrer">推理设置 ↗</a></div></article>
+    </div>
+    <div class="related">延伸阅读 <a href="https://jiangenhua.github.io/hy-nomas-report/" target="_blank" rel="noopener noreferrer">Hy-Nomas 技术报告图解 ↗</a><a href="https://jiangenhua.github.io/video-world-model-roadmap/" target="_blank" rel="noopener noreferrer">视频世界模型技术演进图谱 ↗</a></div>
+  </section>
+  <noscript>请启用 JavaScript 查看灯塔交互、技术细节和数据图表。</noscript>
+</main>
+<footer class="foot"><div class="wrap">
+  <a class="brand" href="#home"><img src="mark.svg" alt="" width="28" height="26">World Atlas</a>
+  <a href="https://github.com/jiangenhua/world-model-comparison" target="_blank" rel="noopener noreferrer">GitHub <svg><use href="#ext"/></svg></a>
+  <a href="#home">返回顶部 <svg class="up"><use href="#arrow"/></svg></a>
+</div></footer>
+</body>
+</html>
